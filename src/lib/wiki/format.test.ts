@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatTime, formatDate, kennenFormula, spinnenFormula, cleanEpisodeTitle, hostKey, presenterUnsure, searchHref, parseLand, stripEmphasis, clampWords, cleanQuote } from './format';
+import { formatTime, formatDate, kennenFormula, spinnenFormula, cleanEpisodeTitle, hostKey, presenterUnsure, searchHref, parseLand, stripEmphasis, clampWords, cleanQuote, cleanSummary, cleanRole } from './format';
 
 test('formatTime: mm:ss und h:mm:ss', () => {
   assert.equal(formatTime(0), '0:00');
@@ -77,4 +77,17 @@ test('cleanQuote: Hervorhebung weg, auf 25 Wörter begrenzt', () => {
   const long = '*' + Array.from({ length: 40 }, () => 'wort').join(' ') + '*';
   assert.equal(cleanQuote(long).replace(/ …$/, '').split(/\s+/).length, 25);
   assert.equal(cleanQuote('**kurz**'), 'kurz');
+});
+
+test('cleanSummary: Hervorhebung weg, auf 90 Wörter begrenzt', () => {
+  const words = Array.from({ length: 120 }, (_, i) => `w${i}`);
+  assert.equal(cleanSummary(`**Fett** ${words.join(' ')}`), clampWords(`Fett ${words.join(' ')}`, 90));
+  assert.equal(cleanSummary(words.join(' ')).split(' ').length, 91); // 90 Wörter + „…“
+  assert.equal(cleanSummary('Kurz und *gut*.'), 'Kurz und gut.');
+});
+
+test('cleanRole: Hervorhebung weg, auf 45 Wörter begrenzt', () => {
+  const words = Array.from({ length: 60 }, (_, i) => `w${i}`);
+  assert.equal(cleanRole(words.join(' ')), `${words.slice(0, 45).join(' ')} …`);
+  assert.equal(cleanRole('**Ex-Bundesrätin**'), 'Ex-Bundesrätin');
 });

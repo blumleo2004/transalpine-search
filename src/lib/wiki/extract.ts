@@ -12,6 +12,9 @@ const LAND_DAT = { CH: 'der Schweiz', AT: 'Österreich', DE: 'Deutschland' } as 
 const LAND_NAME = { CH: 'die Schweiz', AT: 'Österreich', DE: 'Deutschland' } as const;
 const LAND_NAME_PL = { CH: 'Schweizer', AT: 'Österreicher', DE: 'Deutschen' } as const;
 const MAX_QUOTE_WORDS = 25;
+/** Längere Zusammenfassungen sind kein „2–3 Sätze“-Text mehr, sondern Transkript-Nacherzählung. */
+const MAX_SUMMARY_CHARS = 900;
+const MAX_ROLE_CHARS = 300;
 
 export function slugify(name: string): string {
   return name
@@ -67,6 +70,13 @@ function clipQuote(q: string): string {
   return words.length > MAX_QUOTE_WORDS ? words.slice(0, MAX_QUOTE_WORDS).join(' ') + '…' : q;
 }
 
+function clipRole(r: string): string {
+  if (r.length <= MAX_ROLE_CHARS) return r;
+  const head = r.slice(0, MAX_ROLE_CHARS - 1);
+  const cut = head.lastIndexOf(' ');
+  return (cut > 0 ? head.slice(0, cut) : head).trimEnd() + '…';
+}
+
 export function parseExtraction(json: string, seg: Segment): Extracted | null {
   let o: any;
   try {
@@ -78,12 +88,14 @@ export function parseExtraction(json: string, seg: Segment): Extracted | null {
   const title = str(o.title);
   const summary = str(o.summary);
   if (!title || !summary) return null;
+  if (summary.length > MAX_SUMMARY_CHARS) return null;
   // Ohne lateinische Buchstaben/Ziffern wäre der Slug leer (PK '').
   if (seg.rubric === 'kennen' && !slugify(title)) return null;
   const quote = str(o.quote);
+  const role = str(o.role);
   return {
     title,
-    role: str(o.role),
+    role: role ? clipRole(role) : null,
     presenter: str(o.presenter),
     summary,
     quote: quote ? clipQuote(quote) : null,

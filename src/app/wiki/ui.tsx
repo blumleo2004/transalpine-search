@@ -2,7 +2,7 @@ import Link from 'next/link';
 import CountryFlag from '@/components/CountryFlag';
 import type { WikiEntry } from '@/lib/wiki/data';
 import type { Land, Rubric } from '@/lib/wiki/segments';
-import { cleanQuote, formatDate, formatTime, hostKey, presenterUnsure, searchHref, stripEmphasis } from '@/lib/wiki/format';
+import { cleanQuote, cleanRole, cleanSummary, formatDate, formatTime, hostKey, presenterUnsure, searchHref } from '@/lib/wiki/format';
 import s from './wiki.module.css';
 
 export function PlayIcon() {
@@ -53,10 +53,10 @@ export function EntryCard({ entry: e, headingLevel = 2 }: { entry: WikiEntry; he
         </H>
         {e.role && (
           <p className={s.entryRole}>
-            {e.rubric === 'spinnen' ? `Anlass: ${stripEmphasis(e.role).replace(/^Anlass:\s*/i, '')}` : stripEmphasis(e.role)}
+            {e.rubric === 'spinnen' ? `Anlass: ${cleanRole(e.role).replace(/^Anlass:\s*/i, '')}` : cleanRole(e.role)}
           </p>
         )}
-        <p className={s.entrySummary}>{stripEmphasis(e.summary)}</p>
+        <p className={s.entrySummary}>{cleanSummary(e.summary)}</p>
         {/* Keine Zuschreibung (R12): oft spricht die vorgestellte Person selbst, die Sprechererkennung ist unzuverlässig. */}
         {e.quote && <blockquote className={s.quote}>„{cleanQuote(e.quote)}“</blockquote>}
       </div>

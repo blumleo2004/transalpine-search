@@ -77,3 +77,20 @@ test('buildPrompt spinnen', () => {
   assert.match(p, /Ignoriere Werbung\./);
   assert.doesNotMatch(p, /vorgestellte Person/);
 });
+
+test('parseExtraction: summary über 900 Zeichen -> null', () => {
+  const long = 'a'.repeat(901);
+  assert.equal(parseExtraction(JSON.stringify({ title: 'X', summary: long }), seg()), null);
+  const ok = 'a'.repeat(900);
+  assert.equal(parseExtraction(JSON.stringify({ title: 'X', summary: ok }), seg())!.summary, ok);
+});
+
+test('parseExtraction: role auf höchstens 300 Zeichen gekürzt', () => {
+  const role = Array.from({ length: 100 }, (_, i) => `wort${i}`).join(' ');
+  const r = parseExtraction(JSON.stringify({ title: 'X', summary: 'A.', role }), seg())!;
+  assert.ok(r.role!.length <= 300, String(r.role!.length));
+  assert.ok(r.role!.endsWith('…'));
+  assert.ok(role.startsWith(r.role!.slice(0, -1).trimEnd()));
+  const short = 'Ex-Bundesrätin';
+  assert.equal(parseExtraction(JSON.stringify({ title: 'X', summary: 'A.', role: short }), seg())!.role, short);
+});

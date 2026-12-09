@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import CountryFlag from '@/components/CountryFlag';
 import { getPerson, type Mention } from '@/lib/wiki/data';
-import { LAND_NAME, cleanQuote, formatDate, formatTime, presenterUnsure, searchHref, stripEmphasis } from '@/lib/wiki/format';
+import { LAND_NAME, cleanQuote, cleanRole, cleanSummary, formatDate, formatTime, presenterUnsure, searchHref } from '@/lib/wiki/format';
 import { EntryCard, PlayIcon, Speaker, Timeline, flagSize } from '../../ui';
 import s from '../../wiki.module.css';
 
@@ -20,7 +20,7 @@ const loadPerson = cache(getPerson);
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await loadPerson(params.slug);
   if (!data) return { title: 'Nicht gefunden' };
-  return { title: data.person.name, description: data.person.role ?? undefined };
+  return { title: data.person.name, description: data.person.role ? cleanRole(data.person.role) : undefined };
 }
 
 function groupByEpisode(mentions: Mention[]) {
@@ -62,13 +62,13 @@ export default async function PersonPage({ params }: Props) {
           </p>
         )}
         <h1 className={s.personName}>{person.name}</h1>
-        {(person.role ?? main?.role) && <p className={s.personRole}>{stripEmphasis(person.role ?? main?.role ?? '')}</p>}
+        {(person.role ?? main?.role) && <p className={s.personRole}>{cleanRole(person.role ?? main?.role ?? '')}</p>}
       </header>
 
       {main && (
         <div className={s.personGrid}>
           <div className={s.personBody}>
-            <p className={s.entrySummary}>{stripEmphasis(main.summary)}</p>
+            <p className={s.entrySummary}>{cleanSummary(main.summary)}</p>
             {main.quote && <blockquote className={s.quote}>„{cleanQuote(main.quote)}“</blockquote>}
           </div>
           <aside className={s.factCard} aria-label="Steckbrief">

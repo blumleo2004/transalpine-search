@@ -82,6 +82,8 @@ export function parseLand(v: string | string[] | undefined): Land | undefined {
 }
 
 export const MAX_QUOTE_WORDS = 25;
+export const MAX_SUMMARY_WORDS = 90;
+export const MAX_ROLE_WORDS = 45;
 
 /** Markdown-Hervorhebung (`**x**`, `__x__`, `*x*`, `_x_`) aus LLM-Texten entfernen. */
 export function stripEmphasis(text: string): string {
@@ -100,4 +102,14 @@ export function clampWords(text: string, max: number): string {
 /** Zitat für die Ausgabe: ohne Hervorhebung, höchstens 25 Wörter (Global Constraint). */
 export function cleanQuote(quote: string): string {
   return clampWords(stripEmphasis(quote), MAX_QUOTE_WORDS);
+}
+
+/** Zusammenfassung für die Ausgabe: ohne Hervorhebung, höchstens 90 Wörter. */
+export function cleanSummary(summary: string): string {
+  return clampWords(stripEmphasis(summary), MAX_SUMMARY_WORDS);
+}
+
+/** Rolle/Anlass für die Ausgabe: ohne Hervorhebung, höchstens 45 Wörter. */
+export function cleanRole(role: string): string {
+  return clampWords(stripEmphasis(role), MAX_ROLE_WORDS);
 }
