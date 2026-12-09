@@ -2,7 +2,7 @@ import Link from 'next/link';
 import CountryFlag from '@/components/CountryFlag';
 import type { WikiEntry } from '@/lib/wiki/data';
 import type { Land, Rubric } from '@/lib/wiki/segments';
-import { formatDate, formatTime, hostKey, presenterUnsure, searchHref } from '@/lib/wiki/format';
+import { cleanQuote, formatDate, formatTime, hostKey, presenterUnsure, searchHref, stripEmphasis } from '@/lib/wiki/format';
 import s from './wiki.module.css';
 
 export function PlayIcon() {
@@ -34,7 +34,9 @@ export function Speaker({ name, rubric, land }: { name: string | null; rubric: R
 
 /** Link zur Detailseite eines Eintrags: Personenseite (kennen) oder Folge. */
 export function entryHref(e: WikiEntry): string {
-  return e.person_slug ? `/wiki/person/${e.person_slug}` : `/wiki/folge/${encodeURIComponent(e.episode_id)}`;
+  return e.person_slug
+    ? `/wiki/person/${encodeURIComponent(e.person_slug)}`
+    : `/wiki/folge/${encodeURIComponent(e.episode_id)}`;
 }
 
 export function EntryCard({ entry: e, headingLevel = 2 }: { entry: WikiEntry; headingLevel?: 2 | 3 }) {
@@ -49,13 +51,14 @@ export function EntryCard({ entry: e, headingLevel = 2 }: { entry: WikiEntry; he
         <H className={s.entryName}>
           <Link href={entryHref(e)}>{e.title}</Link>
         </H>
-        {e.role && <p className={s.entryRole}>{e.rubric === 'spinnen' ? `Anlass: ${e.role.replace(/^Anlass:\s*/i, '')}` : e.role}</p>}
-        <p className={s.entrySummary}>{e.summary}</p>
-        {e.quote && (
-          <blockquote className={s.quote}>
-            „{e.quote}“{e.presenter && <cite>{e.presenter}</cite>}
-          </blockquote>
+        {e.role && (
+          <p className={s.entryRole}>
+            {e.rubric === 'spinnen' ? `Anlass: ${stripEmphasis(e.role).replace(/^Anlass:\s*/i, '')}` : stripEmphasis(e.role)}
+          </p>
         )}
+        <p className={s.entrySummary}>{stripEmphasis(e.summary)}</p>
+        {/* Keine Zuschreibung (R12): oft spricht die vorgestellte Person selbst, die Sprechererkennung ist unzuverlässig. */}
+        {e.quote && <blockquote className={s.quote}>„{cleanQuote(e.quote)}“</blockquote>}
       </div>
       <dl className={s.entryAside}>
         <div className={s.metaItem}>

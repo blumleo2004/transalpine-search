@@ -36,10 +36,20 @@ const ANSAGE_RE = '(?i)diese[nr]?\\s+(schweizer(?:in)?|österreicher(?:in)?|deut
 const ENTRY_SELECT = `
   SELECT e.id, e.rubric, e.land, e.title, e.role, e.person_slug, e.presenter, e.summary, e.quote,
          e.episode_id, ep.title AS episode_title, ep.pub_date, e.start_time,
-         CASE WHEN e.rubric = 'kennen' THEN lower(substring(c.content FROM '${ANSAGE_RE}')) END AS ansage_word
+         a.ansage_word
     FROM wiki_entries e
     JOIN episodes ep ON ep.id = e.episode_id
-    LEFT JOIN transcript_chunks c ON c.episode_id = e.episode_id AND c.start_time = e.start_time`;
+    -- Ansage-Chunk über den Index (episode_id, start_time). transcript_chunks.start_time ist
+    -- numeric, wiki_entries.start_time float8: daher ein enges Intervall statt Gleichheit.
+    LEFT JOIN LATERAL (
+      SELECT lower(substring(c.content FROM '${ANSAGE_RE}')) AS ansage_word
+        FROM transcript_chunks c
+       WHERE e.rubric = 'kennen'
+         AND c.episode_id = e.episode_id
+         AND c.start_time BETWEEN (e.start_time - 0.001)::numeric AND (e.start_time + 0.001)::numeric
+       ORDER BY c.start_time
+       LIMIT 1
+    ) a ON true`;
 
 interface EntryRow extends Omit<WikiEntry, 'formula' | 'pub_date' | 'start_time'> {
   pub_date: Date | string;
@@ -58,7 +68,7 @@ function toEntry(r: EntryRow): WikiEntry {
   };
 }
 
-/** Mehrere Chunks mit identischem Startzeitpunkt würden Einträge verdoppeln. */
+/** Schutz gegen doppelte Zeilen (z. B. bei späteren Join-Änderungen). */
 function uniqueById(entries: WikiEntry[]): WikiEntry[] {
   const seen = new Set<string>();
   return entries.filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true)));

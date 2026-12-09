@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import styles from './page.module.css';
+import { safeNext } from '@/lib/safeNext';
 
 export default function LoginPage() {
   const [password, setPassword] = useState('');
@@ -21,8 +22,8 @@ export default function LoginPage() {
       });
 
       if (res.ok) {
-        // Redirect to main search interface
-        window.location.href = '/';
+        // Zurück zum ursprünglichen Ziel (nur geprüfte relative Pfade), sonst zur Suche
+        window.location.href = safeNext(new URLSearchParams(window.location.search).get('next'));
       } else {
         const data = await res.json();
         setError(data.error || 'Ungültiges Passwort');

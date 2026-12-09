@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatTime, formatDate, kennenFormula, spinnenFormula, cleanEpisodeTitle, hostKey, presenterUnsure, searchHref, parseLand } from './format';
+import { formatTime, formatDate, kennenFormula, spinnenFormula, cleanEpisodeTitle, hostKey, presenterUnsure, searchHref, parseLand, stripEmphasis, clampWords, cleanQuote } from './format';
 
 test('formatTime: mm:ss und h:mm:ss', () => {
   assert.equal(formatTime(0), '0:00');
@@ -55,4 +55,26 @@ test('parseLand: Groß-/Kleinschreibung egal, Unbekanntes ignoriert', () => {
   assert.equal(parseLand('xx'), undefined);
   assert.equal(parseLand(['de']), 'DE');
   assert.equal(parseLand(undefined), undefined);
+});
+
+test('stripEmphasis: Markdown-Hervorhebung entfernen', () => {
+  assert.equal(stripEmphasis('Sein Lied *Bad Language* war'), 'Sein Lied Bad Language war');
+  assert.equal(stripEmphasis('**fett** und __auch__ und _kursiv_'), 'fett und auch und kursiv');
+  assert.equal(stripEmphasis('*Romeo und Julia* oder *Hamlet*'), 'Romeo und Julia oder Hamlet');
+  // Wortinterne Unterstriche und einzelne Sternchen bleiben
+  assert.equal(stripEmphasis('snake_case_name und 5 * 3'), 'snake_case_name und 5 * 3');
+});
+
+test('clampWords: höchstens n Wörter, sonst mit …', () => {
+  assert.equal(clampWords('eins zwei drei', 25), 'eins zwei drei');
+  const long = Array.from({ length: 30 }, (_, i) => `w${i + 1}`).join(' ');
+  const out = clampWords(long, 25);
+  assert.equal(out.replace(/ …$/, '').split(/\s+/).length, 25);
+  assert.ok(out.endsWith(' …'));
+});
+
+test('cleanQuote: Hervorhebung weg, auf 25 Wörter begrenzt', () => {
+  const long = '*' + Array.from({ length: 40 }, () => 'wort').join(' ') + '*';
+  assert.equal(cleanQuote(long).replace(/ …$/, '').split(/\s+/).length, 25);
+  assert.equal(cleanQuote('**kurz**'), 'kurz');
 });

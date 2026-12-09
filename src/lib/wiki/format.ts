@@ -80,3 +80,24 @@ export function parseLand(v: string | string[] | undefined): Land | undefined {
   const s = (Array.isArray(v) ? v[0] : v)?.toUpperCase();
   return LANDS.find((l) => l === s);
 }
+
+export const MAX_QUOTE_WORDS = 25;
+
+/** Markdown-Hervorhebung (`**x**`, `__x__`, `*x*`, `_x_`) aus LLM-Texten entfernen. */
+export function stripEmphasis(text: string): string {
+  return text
+    .replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, '$2')
+    .replace(/(^|[^\w*])\*(?=\S)([^*]+?)(?<=\S)\*(?![\w*])/g, '$1$2')
+    .replace(/(^|[^\w])_(?=\S)([^_]+?)(?<=\S)_(?!\w)/g, '$1$2');
+}
+
+/** Auf höchstens `max` Wörter kürzen, Kürzung mit „…“ markieren. */
+export function clampWords(text: string, max: number): string {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  return words.length <= max ? words.join(' ') : `${words.slice(0, max).join(' ')} …`;
+}
+
+/** Zitat für die Ausgabe: ohne Hervorhebung, höchstens 25 Wörter (Global Constraint). */
+export function cleanQuote(quote: string): string {
+  return clampWords(stripEmphasis(quote), MAX_QUOTE_WORDS);
+}

@@ -32,7 +32,10 @@ export function middleware(request: NextRequest) {
     }
 
     // Redirect users to the login screen
+    // Ursprüngliches Ziel mitgeben, damit Deeplinks (?episode=…&t=…) den Login überleben
     const loginUrl = new URL('/login', request.url);
+    const target = pathname + request.nextUrl.search;
+    if (target !== '/') loginUrl.searchParams.set('next', target);
     return NextResponse.redirect(loginUrl);
   }
 

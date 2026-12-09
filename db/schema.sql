@@ -39,6 +39,9 @@ CREATE INDEX IF NOT EXISTS transcript_chunks_embedding_hnsw_idx
 CREATE INDEX IF NOT EXISTS transcript_chunks_content_trgm_idx
   ON transcript_chunks USING gin (content gin_trgm_ops);
 
+-- Wiki: Ansage-Chunk je Eintrag (episode_id + start_time) und Sprecheranteile je Folge.
+CREATE INDEX IF NOT EXISTS transcript_chunks_episode_start_idx ON transcript_chunks (episode_id, start_time);
+
 CREATE TABLE IF NOT EXISTS search_queries (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   query text NOT NULL,

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import CountryFlag from '@/components/CountryFlag';
 import { getPerson, type Mention } from '@/lib/wiki/data';
-import { LAND_NAME, formatDate, formatTime, presenterUnsure, searchHref } from '@/lib/wiki/format';
+import { LAND_NAME, cleanQuote, formatDate, formatTime, presenterUnsure, searchHref, stripEmphasis } from '@/lib/wiki/format';
 import { EntryCard, PlayIcon, Speaker, Timeline, flagSize } from '../../ui';
 import s from '../../wiki.module.css';
 
@@ -62,14 +62,14 @@ export default async function PersonPage({ params }: Props) {
           </p>
         )}
         <h1 className={s.personName}>{person.name}</h1>
-        {(person.role ?? main?.role) && <p className={s.personRole}>{person.role ?? main?.role}</p>}
+        {(person.role ?? main?.role) && <p className={s.personRole}>{stripEmphasis(person.role ?? main?.role ?? '')}</p>}
       </header>
 
       {main && (
         <div className={s.personGrid}>
           <div className={s.personBody}>
-            <p className={s.entrySummary}>{main.summary}</p>
-            {main.quote && <blockquote className={s.quote}>„{main.quote}“</blockquote>}
+            <p className={s.entrySummary}>{stripEmphasis(main.summary)}</p>
+            {main.quote && <blockquote className={s.quote}>„{cleanQuote(main.quote)}“</blockquote>}
           </div>
           <aside className={s.factCard} aria-label="Steckbrief">
             <dl className={s.metaItem}>
