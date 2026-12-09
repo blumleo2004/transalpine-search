@@ -63,3 +63,28 @@ CREATE TABLE IF NOT EXISTS app_cache (
   value jsonb NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Wiki der Rubriken "Diesen ... sollten Sie kennen" / "Die spinnen, die ...".
+CREATE TABLE IF NOT EXISTS wiki_people (
+  slug text PRIMARY KEY,
+  name text NOT NULL,
+  land text NOT NULL,
+  role text
+);
+
+CREATE TABLE IF NOT EXISTS wiki_entries (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  rubric text NOT NULL,              -- 'kennen' | 'spinnen'
+  episode_id text NOT NULL REFERENCES episodes(id) ON DELETE CASCADE,
+  start_time double precision NOT NULL,
+  land text NOT NULL,                -- 'CH' | 'AT' | 'DE'
+  title text NOT NULL,               -- Name der Person bzw. Ziel der Tirade
+  role text,
+  person_slug text REFERENCES wiki_people(slug),
+  presenter text,
+  summary text NOT NULL,
+  quote text,
+  raw jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (episode_id, rubric)
+);
