@@ -15,7 +15,10 @@ export function safeNext(value: string | string[] | null | undefined): string {
     if (url.origin !== base) return '/';
     // Kein Rücksprung auf die Login-Seite selbst
     if (url.pathname === '/login') return '/';
-    return url.pathname + url.search + url.hash;
+    // Erst die normalisierte Ausgabe zählt: „/.//x“, „/a/..//x“, „/%2e//x“ werden zu „//x“.
+    const out = url.pathname + url.search + url.hash;
+    if (!out.startsWith('/') || out.startsWith('//') || out.includes('\\')) return '/';
+    return out;
   } catch {
     return '/';
   }

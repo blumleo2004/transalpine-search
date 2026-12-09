@@ -38,3 +38,17 @@ test('safeNext: bösartige Ziele → /', () => {
     assert.equal(safeNext(bad), '/', JSON.stringify(bad));
   }
 });
+
+test('safeNext: Pfad-Normalisierung erzeugt kein protokoll-relatives Ziel', () => {
+  for (const bad of [
+    '/.//evil.com',
+    '/a/..//evil.com',
+    '/%2e//evil.com',
+    '/%2e%2e//evil.com',
+    '/./\\evil.com',
+  ]) {
+    const out = safeNext(bad);
+    assert.ok(!out.startsWith('//') && !out.includes('\\'), `${JSON.stringify(bad)} → ${out}`);
+    assert.equal(out, '/', JSON.stringify(bad));
+  }
+});
