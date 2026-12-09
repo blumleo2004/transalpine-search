@@ -1,20 +1,12 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { isPublicPath } from '@/lib/publicPaths';
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Let requests pass for next internal files, static assets, favicon, login page, and login API
-  if (
-    pathname.startsWith('/_next') ||
-    pathname.startsWith('/static') ||
-    pathname.startsWith('/favicon.ico') ||
-    pathname === '/icon.svg' ||
-    pathname === '/og-image.svg' ||
-    pathname === '/login' ||
-    pathname === '/api/login' ||
-    pathname === '/api/keepalive'
-  ) {
+  // Öffentliche Pfade (Assets, Login, Keepalive, Wiki) ohne Passwort durchlassen
+  if (isPublicPath(pathname)) {
     return NextResponse.next();
   }
 
