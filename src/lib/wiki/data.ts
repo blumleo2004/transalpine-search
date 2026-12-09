@@ -1,3 +1,5 @@
+import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 import { query } from '../db';
 import type { Land, Rubric } from './segments';
 import { HOSTS, cleanEpisodeTitle, kennenFormula, spinnenFormula } from './format';
@@ -76,7 +78,7 @@ function uniqueById(entries: WikiEntry[]): WikiEntry[] {
 
 export type SortOrder = 'neu' | 'alt' | 'name';
 
-export async function listEntries(
+async function loadEntries(
   rubric: Rubric,
   land?: Land,
   opts: { presenter?: string; sort?: SortOrder } = {},
@@ -102,7 +104,7 @@ function escapeLike(s: string): string {
   return s.replace(/[\\%_]/g, (m) => '\\' + m);
 }
 
-export async function getPerson(slug: string): Promise<{
+async function loadPerson(slug: string): Promise<{
   person: { slug: string; name: string; land: Land; role: string | null };
   entries: WikiEntry[];
   mentions: Mention[];
@@ -118,6 +120,8 @@ export async function getPerson(slug: string): Promise<{
     `${ENTRY_SELECT} WHERE e.person_slug = $1 ORDER BY ep.pub_date DESC, e.start_time DESC`,
     [slug],
   );
+  // Verwaiste Person (keine Einträge mehr, etwa nach einer Neu-Extraktion): keine Seite.
+  if (entryRows.length === 0) return null;
 
   // Stellen im Archiv, an denen der Name fällt. Nur 160 Zeichen um den Treffer, kein Volltext.
   const mentionRows = await query<Omit<Mention, 'snippet' | 'pub_date'> & { pub_date: Date; start_time: string | number; snippet: string; pos: number; len: number }>(
@@ -147,7 +151,7 @@ export async function getPerson(slug: string): Promise<{
   };
 }
 
-export async function getEpisode(id: string): Promise<{
+async function loadEpisode(id: string): Promise<{
   id: string;
   title: string;
   pub_date: string;
@@ -184,7 +188,7 @@ export async function getEpisode(id: string): Promise<{
   };
 }
 
-export async function getOverview(): Promise<{
+async function loadOverview(): Promise<{
   counts: Record<Rubric, number>;
   byLand: Record<Rubric, Record<Land, number>>;
   latest: WikiEntry[];
@@ -213,3 +217,16 @@ export async function getOverview(): Promise<{
 
   return { counts, byLand, latest: uniqueById(latestRows.map(toEntry)).slice(0, 8), hosts };
 }
+
+/*
+ * Cache: Seiten bleiben force-dynamic (R5), die Daten kommen aber aus dem Next-Datencache,
+ * damit Crawler die Neon-Compute nicht wach halten. unstable_cache hängt die Argumente
+ * (JSON) an den Schlüssel; react `cache` dedupliziert innerhalb eines Requests
+ * (generateMetadata + Seite). Invalidierung: revalidateTag('wiki') oder nach 6 h.
+ */
+const WIKI_CACHE = { revalidate: 21600, tags: ['wiki'] };
+
+export const listEntries = cache(unstable_cache(loadEntries, ['wiki', 'listEntries', 'v1'], WIKI_CACHE));
+export const getPerson = cache(unstable_cache(loadPerson, ['wiki', 'getPerson', 'v1'], WIKI_CACHE));
+export const getEpisode = cache(unstable_cache(loadEpisode, ['wiki', 'getEpisode', 'v1'], WIKI_CACHE));
+export const getOverview = cache(unstable_cache(loadOverview, ['wiki', 'getOverview', 'v1'], WIKI_CACHE));

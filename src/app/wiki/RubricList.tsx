@@ -102,11 +102,11 @@ export default async function RubricList({ rubric, searchParams }: { rubric: Rub
         <div className={s.filterGroup}>
           <span className={s.filterLabel}>Land</span>
           <div className={s.countrySeg}>
-            <Link href={href({ land: null })} aria-current={!f.land ? 'true' : undefined}>
+            <Link href={href({ land: null })} rel="nofollow" aria-current={!f.land ? 'true' : undefined}>
               Alle
             </Link>
             {LANDS.map((l) => (
-              <Link key={l} href={href({ land: l })} aria-current={f.land === l ? 'true' : undefined}>
+              <Link key={l} href={href({ land: l })} rel="nofollow" aria-current={f.land === l ? 'true' : undefined}>
                 <CountryFlag country={l} size={flagSize(l, 17)} decorative />
                 {LAND_NAME[l]}
               </Link>
@@ -116,7 +116,7 @@ export default async function RubricList({ rubric, searchParams }: { rubric: Rub
         <div className={s.filterGroup}>
           <span className={s.filterLabel}>{cfg.byLabel}</span>
           <div className={s.chips}>
-            <Link className={s.chip} href={href({ von: null })} aria-current={!f.von ? 'true' : undefined}>
+            <Link className={s.chip} href={href({ von: null })} rel="nofollow" aria-current={!f.von ? 'true' : undefined}>
               <span className={s.dot} />
               Alle
             </Link>
@@ -126,6 +126,7 @@ export default async function RubricList({ rubric, searchParams }: { rubric: Rub
                 className={s.chip}
                 data-host={h.key}
                 href={href({ von: h.slug })}
+                rel="nofollow"
                 aria-current={f.von?.key === h.key ? 'true' : undefined}
               >
                 <span className={s.dot} />
@@ -179,7 +180,7 @@ export default async function RubricList({ rubric, searchParams }: { rubric: Rub
           {(f.land || f.von) && (
             <div className={s.emptyActions}>
               {f.land && f.von && (
-                <Link className={s.ghostBtn} href={href({ von: null })}>
+                <Link className={s.ghostBtn} href={href({ von: null })} rel="nofollow">
                   Nur nach Land filtern
                 </Link>
               )}
@@ -199,13 +200,21 @@ export default async function RubricList({ rubric, searchParams }: { rubric: Rub
 
       {pages > 1 && (
         <nav className={s.pager} aria-label="Seiten">
-          {page > 1 && <Link href={href({ page: page - 1 })}>Zurück</Link>}
+          {page > 1 && (
+            <Link href={href({ page: page - 1 })} rel="nofollow" prefetch={false}>
+              Zurück
+            </Link>
+          )}
           {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
-            <Link key={p} href={href({ page: p })} aria-current={p === page ? 'page' : undefined}>
+            <Link key={p} href={href({ page: p })} rel="nofollow" prefetch={false} aria-current={p === page ? 'page' : undefined}>
               {p}
             </Link>
           ))}
-          {page < pages && <Link href={href({ page: page + 1 })}>Weiter</Link>}
+          {page < pages && (
+            <Link href={href({ page: page + 1 })} rel="nofollow" prefetch={false}>
+              Weiter
+            </Link>
+          )}
         </nav>
       )}
     </div>

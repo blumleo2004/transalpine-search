@@ -32,7 +32,7 @@ export default async function WikiOverview() {
             <span>Diese</span>
             <span className={s.slot}>
               {LANDS.map((l) => (
-                <Link key={l} href={`/wiki/sollten-sie-kennen?land=${l}`}>
+                <Link key={l} href={`/wiki/sollten-sie-kennen?land=${l}`} rel="nofollow">
                   <CountryFlag country={l} size={flagSize(l, 22)} decorative />
                   {KENNEN_SLOT[l]}
                   <span className={s.slotCount}>{byLand.kennen[l]}</span>
@@ -56,7 +56,7 @@ export default async function WikiOverview() {
             <span>Die spinnen, die</span>
             <span className={s.slot}>
               {LANDS.map((l) => (
-                <Link key={l} href={`/wiki/die-spinnen?land=${l}`}>
+                <Link key={l} href={`/wiki/die-spinnen?land=${l}`} rel="nofollow">
                   <CountryFlag country={l} size={flagSize(l, 22)} decorative />
                   {SPINNEN_SLOT[l]}
                   <span className={s.slotCount}>{byLand.spinnen[l]}</span>
@@ -88,10 +88,10 @@ export default async function WikiOverview() {
                 </div>
                 <div className={s.hostCity}>{h.city}</div>
                 <div className={s.hostLinks}>
-                  <Link href={`/wiki/sollten-sie-kennen?von=${h.slug}`}>
+                  <Link href={`/wiki/sollten-sie-kennen?von=${h.slug}`} rel="nofollow">
                     Vorgestellt <b>{n.kennen}</b>
                   </Link>
-                  <Link href={`/wiki/die-spinnen?von=${h.slug}`}>
+                  <Link href={`/wiki/die-spinnen?von=${h.slug}`} rel="nofollow">
                     Gelästert <b>{n.spinnen}</b>
                   </Link>
                 </div>
@@ -112,7 +112,7 @@ export default async function WikiOverview() {
         ) : (
           <div className={s.recent}>
             {latest.map((e) => (
-              <Link key={e.id} className={s.recentRow} data-rubric={e.rubric} href={entryHref(e)}>
+              <Link key={e.id} className={s.recentRow} data-rubric={e.rubric} href={entryHref(e)} prefetch={false}>
                 <span className={s.recentDate}>{formatDate(e.pub_date)}</span>
                 <span className={s.recentMain}>
                   <span className={s.recentKicker}>{e.formula}</span>

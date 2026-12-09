@@ -49,7 +49,7 @@ export function EntryCard({ entry: e, headingLevel = 2 }: { entry: WikiEntry; he
           {e.formula}
         </p>
         <H className={s.entryName}>
-          <Link href={entryHref(e)}>{e.title}</Link>
+          <Link href={entryHref(e)} prefetch={false}>{e.title}</Link>
         </H>
         {e.role && (
           <p className={s.entryRole}>
@@ -70,13 +70,16 @@ export function EntryCard({ entry: e, headingLevel = 2 }: { entry: WikiEntry; he
         <div className={s.metaItem}>
           <dt>Folge</dt>
           <dd>
-            <Link href={`/wiki/folge/${encodeURIComponent(e.episode_id)}`}>{e.episode_title}</Link>
+            <Link href={`/wiki/folge/${encodeURIComponent(e.episode_id)}`} prefetch={false}>
+              {e.episode_title}
+            </Link>
             <small>
               {formatDate(e.pub_date)} · ab {formatTime(e.start_time)}
             </small>
           </dd>
         </div>
-        <Link className={s.playBtn} href={searchHref(e.episode_id, e.start_time)}>
+        {/* Suche liegt hinter dem Login: nicht vorladen, nicht crawlen. */}
+        <Link className={s.playBtn} href={searchHref(e.episode_id, e.start_time)} prefetch={false} rel="nofollow">
           <PlayIcon />
           In der Suche öffnen
         </Link>
