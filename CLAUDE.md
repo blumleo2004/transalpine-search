@@ -65,7 +65,7 @@ speaker_mappings (episode_id, speaker_label, real_name)  -- manuelle Sprecher-Ko
 search_queries (query, search_type, created_at)          -- anonyme Analytics
 app_cache (key, value jsonb, updated_at)                  -- Cache für /api/stats (24h TTL)
 wiki_people (slug PK, ...)                                -- Personen der Rubrik "Sollten Sie kennen"
-wiki_entries (rubrik, episode_id, start_time, summary, quote, role, person_slug, ...) -- Rubrik-Einträge, keine Vektoren
+wiki_entries (rubric, episode_id, start_time, summary, quote, role, person_slug, ...) -- Rubrik-Einträge, keine Vektoren
 ```
 
 Indizes: `transcript_chunks_embedding_hnsw_idx` (HNSW, Vektorsuche), `transcript_chunks_content_trgm_idx` (GIN Trigram, beschleunigt `ILIKE '%...%'` für Exakt-/Hybridsuche und die Wortzähl-Statistiken massiv), `transcript_chunks_episode_start_idx` (`episode_id, start_time`). Letzterer trägt die Wiki-Abfragen: `start_time` ist `numeric`, Vergleiche mit `float8`-Casts nutzen keinen Index; die Wiki-Joins arbeiten deshalb als LATERAL-Bereichsjoin über `(episode_id, start_time)`.
@@ -73,7 +73,7 @@ Indizes: `transcript_chunks_embedding_hnsw_idx` (HNSW, Vektorsuche), `transcript
 ## Wiki (öffentlich, ohne Login)
 Rubrik-Wiki zu zwei wiederkehrenden Segmenten: **„Sollten Sie kennen“** (Personen) und **„Die spinnen“** (Länder CH/AT/DE). Kein Volltext öffentlich, nur `summary` (2–3 Sätze) und `quote` (≤ 25 Wörter), jeder Eintrag mit `episode_id` + `start_time` als Beleg. Fußzeile: „Inoffizielles Fanprojekt – kein Angebot der ZEIT.“ + Link zur ZEIT-Serie.
 
-- **Routen**: `/wiki`, `/wiki/sollten-sie-kennen`, `/wiki/die-spinnen`, `/wiki/person/[slug]`, `/wiki/folge/[id]`. Seiten sind `force-dynamic`.
+- **Routen**: `/wiki`, `/wiki/sollten-sie-kennen`, `/wiki/die-spinnen`, `/wiki/person/[slug]`, `/wiki/folge/[id]`. Seiten sind `force-dynamic`; die Daten aus `src/lib/wiki/data.ts` liegen im Next-Datencache (`unstable_cache`, 6 h, Tag `wiki`). `src/app/robots.ts` lässt nur `/wiki` ohne Query-Varianten crawlen. Unbekannte `/wiki/*`-Pfade landen über `src/app/wiki/[...rest]` auf der Wiki-404.
 - **Gate**: `isPublicPath` in `src/lib/publicPaths.ts` lässt genau `/wiki` und `/wiki/*` durch (nicht `/wikipedia`, nicht `/api/wiki`). Login-Rücksprung `?next=` läuft über `src/lib/safeNext.ts` (nur relative Pfade).
 - **Tabellen**: `wiki_entries`, `wiki_people` (siehe Schema oben), Index `transcript_chunks_episode_start_idx`.
 - **Extraktion**: `scripts/extract_wiki.ts` (Flags `--limit`, `--force`, `--dry-run`, `--episode`). Erkennung der Segmente in `src/lib/wiki/segments.ts`, genau ein Eintrag pro Folge und Rubrik. Anbieter über Env: `OPENAI_API_KEY` → `gpt-4o-mini`; sonst `GEMINI_API_KEY` → `gemini-2.5-flash`; sonst `MISTRAL_API_KEY` → `mistral-small-latest`; `LLM_PROVIDER` / `LLM_MODEL` überschreiben. Erster voller Lauf 09.12.2026 lokal mit Mistral small: 711 Einträge, 7 übersprungen (Kennen-Segmente über ein Nicht-Personen-Thema liefern einen leeren Titel).

@@ -3,10 +3,20 @@ import Link from 'next/link';
 import Logo from '@/components/Logo';
 import s from './wiki.module.css';
 
+const WIKI_DESCRIPTION =
+  'Alle Beiträge der Rubriken „Diese … sollten Sie kennen“ und „Die spinnen, die …“ aus dem Podcast „Servus. Grüezi. Hallo.“ – mit Folge und Minute.';
+
+// Eigene Metadaten: ersetzt Titel und openGraph der Wurzel (dort steht die veraltete Folgenzahl).
 export const metadata: Metadata = {
-  title: { default: 'Wiki – Transalpine', template: '%s – Transalpine Wiki' },
-  description:
-    'Alle Beiträge der Rubriken „Diese … sollten Sie kennen“ und „Die spinnen, die …“ aus dem Podcast „Servus. Grüezi. Hallo.“ – mit Folge und Minute.',
+  title: { default: 'Wiki · Transalpine', template: '%s · Wiki · Transalpine' },
+  description: WIKI_DESCRIPTION,
+  openGraph: {
+    type: 'website',
+    siteName: 'Transalpine',
+    title: 'Transalpine Wiki',
+    description: WIKI_DESCRIPTION,
+    images: ['/og-image.svg'],
+  },
 };
 
 export default function WikiLayout({ children }: { children: React.ReactNode }) {

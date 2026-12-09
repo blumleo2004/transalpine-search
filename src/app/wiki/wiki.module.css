@@ -31,7 +31,7 @@
 
 /* ── /wiki: Einleitung und die zwei Formeln ───────────────────────── */
 .wikiIntro { max-width: var(--measure); margin-bottom: 40px; }
-.wikiIntro h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 10px; }
+.wikiIntro h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 10px; }
 .wikiIntro p { color: var(--text-secondary); font-size: 1.05rem; }
 
 .formulas { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 64px; }
@@ -156,7 +156,7 @@
 .entryRole { color: var(--text-secondary); font-size: 0.98rem; margin-bottom: 14px; max-width: var(--measure); }
 .entrySummary { font-size: 0.98rem; line-height: 1.65; color: #e2e4e9; max-width: var(--measure); margin-bottom: 16px; }
 .quote {
-  font-family: var(--font-serif); font-style: italic; font-weight: 500;
+  font-family: var(--font-serif); font-style: italic; font-weight: 400;
   font-size: 1.08rem; line-height: 1.55; color: var(--text-primary);
   border-left: 2px solid var(--rubric); padding: 2px 0 2px 16px; max-width: 60ch;
 }

@@ -8,7 +8,7 @@ import s from './wiki.module.css';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = { title: { absolute: 'Wiki – Transalpine' } };
+export const metadata: Metadata = { title: { absolute: 'Wiki · Transalpine' } };
 
 const KENNEN_SLOT = { CH: 'Schweizerin', AT: 'Österreicherin', DE: 'Deutsche' } as const;
 const SPINNEN_SLOT = { CH: 'Schweizer.', AT: 'Österreicher.', DE: 'Deutschen.' } as const;
