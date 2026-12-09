@@ -17,7 +17,9 @@ const opt = (n: string) => {
 };
 const FORCE = flag('force');
 const DRY = flag('dry-run');
-const LIMIT = opt('limit') ? parseInt(opt('limit')!, 10) : Infinity;
+// Dry-Run ohne --limit: nur 10 Segmente, damit ein Probelauf nicht das ganze Archiv durch das LLM schickt.
+const DRY_DEFAULT_LIMIT = 10;
+const LIMIT = opt('limit') ? parseInt(opt('limit')!, 10) : DRY ? DRY_DEFAULT_LIMIT : Infinity;
 const EPISODE = opt('episode');
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -33,6 +35,7 @@ async function main() {
   });
   const concurrency = provider.name === 'gemini' ? 1 : 3;
   console.error(`LLM: ${provider.name} / ${provider.model}, Parallelität ${concurrency}${DRY ? ', dry-run' : ''}`);
+  if (DRY && !opt('limit')) console.error(`dry-run ohne --limit: Standardlimit ${DRY_DEFAULT_LIMIT} Segmente`);
 
   async function callLLM(prompt: string): Promise<string> {
     for (let attempt = 0; ; attempt++) {
@@ -59,13 +62,29 @@ async function main() {
     }
   }
 
-  const rows = await query<ChunkRow>(
-    `SELECT episode_id, start_time::float8 AS start_time, end_time::float8 AS end_time, speaker, content
-       FROM transcript_chunks
-      ${EPISODE ? 'WHERE episode_id = $1' : ''}
-      ORDER BY episode_id, start_time`,
-    EPISODE ? [EPISODE] : [],
-  );
+  // Vorfilter in SQL: nur Folgen, in denen ein Chunk eine Ansage enthalten kann (Obermenge von
+  // KENNEN_RE/SPINNEN_RE in segments.ts, die ebenfalls pro Chunk prüfen). Erst für diese Folgen
+  // werden alle Chunks geladen, statt das ganze Transkript-Archiv zu übertragen.
+  const candidates = (
+    await query<{ episode_id: string }>(
+      `SELECT DISTINCT episode_id
+         FROM transcript_chunks
+        WHERE content ~* '(sollten\\s+sie\\s+kennen|die\\s+spinnen)'
+          ${EPISODE ? 'AND episode_id = $1' : ''}`,
+      EPISODE ? [EPISODE] : [],
+    )
+  ).map((r) => r.episode_id);
+  console.error(`${candidates.length} Folgen mit möglicher Ansage`);
+
+  const rows = candidates.length
+    ? await query<ChunkRow>(
+        `SELECT episode_id, start_time::float8 AS start_time, end_time::float8 AS end_time, speaker, content
+           FROM transcript_chunks
+          WHERE episode_id = ANY($1::text[])
+          ORDER BY episode_id, start_time`,
+        [candidates],
+      )
+    : [];
   const byEpisode = new Map<string, ChunkRow[]>();
   for (const r of rows) {
     const a = byEpisode.get(r.episode_id) ?? [];
@@ -109,7 +128,8 @@ async function main() {
       if (seg.rubric === 'kennen') {
         slug = slugify(ex.title);
         await query(
-          `INSERT INTO wiki_people (slug, name, land, role) VALUES ($1,$2,$3,$4) ON CONFLICT (slug) DO NOTHING`,
+          `INSERT INTO wiki_people (slug, name, land, role) VALUES ($1,$2,$3,$4)
+           ON CONFLICT (slug) DO UPDATE SET role = COALESCE(EXCLUDED.role, wiki_people.role), name = EXCLUDED.name`,
           [slug, ex.title, seg.land, ex.role],
         );
       }
