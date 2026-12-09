@@ -35,9 +35,9 @@ export function buildPrompt(seg: Segment): string {
   const landDat = LAND_DAT[seg.land];
   const task =
     seg.rubric === 'kennen'
-      ? `Der Abschnitt stammt aus der Rubrik „Diesen/Diese ${LAND_NAME_PL[seg.land]} sollten Sie kennen“. Ein Moderator stellt eine vorgestellte Person aus ${landDat} vor, die im Ausland oft unbekannt ist.
-- "title": vollständiger Name der vorgestellten Person.
-- "role": ihre Rolle/Beruf in einem Satz.`
+      ? `Der Abschnitt stammt aus der Rubrik „Diesen/Diese ${LAND_NAME_PL[seg.land]} sollten Sie kennen“. Ein Moderator stellt eine vorgestellte Person aus ${landDat} vor, die im Ausland oft unbekannt ist. Manchmal stellt er stattdessen ein Thema vor (Ort, Berg, Institution, Klang, Wort, Brauch o. Ä.).
+- "title": vollständiger Name der vorgestellten Person. Wird keine Person vorgestellt, sondern ein Thema, ein kurzer Name dieses Themas, wenn natürlich mit Artikel (z. B. „Der Einbürgerungstest im Kanton Schwyz“).
+- "role": ihre Rolle/Beruf bzw. bei einem Thema eine Beschreibung davon, jeweils in einem Satz.`
       : `Der Abschnitt stammt aus der Rubrik „Die spinnen, die ${LAND_NAME_PL[seg.land]}“. Ein Moderator – meist aus einem anderen Land, manchmal auch aus ${landDat} selbst – schimpft humorvoll über etwas in ${landDat}. Das Land ist durch die Ansage festgelegt (${land}), unabhängig von der Herkunft des Sprechers.
 - "title": das Ziel der Kritik, kurz (z. B. „die SBB“, „Vorarlberger Seilbahnbetreiber“).
 - "role": der Anlass der Kritik in einem Satz.`;
@@ -54,7 +54,7 @@ ${task}
 Regeln:
 - Das Transkript endet nicht sauber: Ignoriere alles nach dem Abschluss der Rubrik, etwa nach dem Outro („Das war's diese Woche …“, „Was steht in der ZEIT …“) und alles, was zu einer anderen Rubrik oder einem anderen Thema gehört. Ignoriere Werbung.
 - Das Transkript ist Spracherkennung mit phonetischen Falschschreibungen („Gaßser“ = Gasser, „Mattes Daum“ = Matthias Daum, „Muchinga Kambodci“ = Mujinga Kambundji, „Karl Merkert“ = Karl Merkatz). Passt die beschriebene Person oder Rolle eindeutig zu einer bekannten Persönlichkeit, verwende deren korrekte, tatsächliche Schreibweise, ebenso für Titel von Werken (z. B. „Ein echter Wiener geht nicht unter“, Rolle Mundl). Bist du unsicher, behalte die Schreibweise aus dem Transkript. Erfinde nie eine Person oder einen Namen.
-- Gibt es keine klar erkennbare Person bzw. kein klares Ziel, gib "title": "" zurück.
+- Gibt es keine klar erkennbare Person bzw. kein klares Ziel (bei „sollten Sie kennen“: weder Person noch Thema, etwa nur eine Vorschau-Erwähnung ohne Vorstellung), gib "title": "" zurück. Erfinde nie etwas.
 - Antworte ausschließlich mit einem JSON-Objekt mit genau den Feldern title, role, presenter, summary, quote.
 
 Transkript:

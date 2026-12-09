@@ -65,6 +65,8 @@ test('buildPrompt kennen', () => {
   assert.match(p, /Ignoriere Werbung\./);
   assert.match(p, /vorgestellte Person/);
   assert.match(p, /Rubrik „Diesen\/Diese Schweizer sollten Sie kennen“/);
+  assert.match(p, /Wird keine Person vorgestellt, sondern ein Thema, ein kurzer Name dieses Themas/);
+  assert.match(p, /Der Einbürgerungstest im Kanton Schwyz/);
 });
 
 test('buildPrompt spinnen', () => {
