@@ -39,7 +39,29 @@
   --border-radius-md: 10px;
   --border-radius-sm: 6px;
   --transition-smooth: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Wiki: Rubrik- und Sprecherfarben, Landesgrenzen-Linie */
+  --rubric-kennen: var(--accent-gold);
+  --rubric-kennen-rgb: var(--accent-gold-rgb);
+  --rubric-spinnen: var(--accent-orange);
+  --rubric-spinnen-rgb: var(--accent-orange-rgb);
+  --speaker-matthias: #72a18e;
+  --speaker-florian: #619ec2;
+  --speaker-lenz: #d1b999;
+  --speaker-unknown: #9ea4b0;
+  --border-line: rgba(255, 255, 255, 0.22);
+  --border-dashdot-v: repeating-linear-gradient(to bottom, var(--border-line) 0 10px, transparent 10px 14px, var(--border-line) 14px 16px, transparent 16px 20px);
+  --border-dashdot-h: repeating-linear-gradient(to right, var(--border-line) 0 10px, transparent 10px 14px, var(--border-line) 14px 16px, transparent 16px 20px);
+  --measure: 66ch;
 }
+
+/* Wiki: Rubrik und Host per Attribut, Kinder lesen nur --rubric / --host */
+[data-rubric="kennen"] { --rubric: var(--rubric-kennen); --rubric-rgb: var(--rubric-kennen-rgb); }
+[data-rubric="spinnen"] { --rubric: var(--rubric-spinnen); --rubric-rgb: var(--rubric-spinnen-rgb); }
+[data-host="matthias"] { --host: var(--speaker-matthias); }
+[data-host="florian"] { --host: var(--speaker-florian); }
+[data-host="lenz"] { --host: var(--speaker-lenz); }
+[data-host="unknown"] { --host: var(--speaker-unknown); }
 
 /* Reset and Defaults */
 * {
