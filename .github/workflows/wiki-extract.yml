@@ -1,0 +1,53 @@
+name: Wiki Extraction
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Max. Anzahl Segmente (leer = alle)'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Nur loggen, nichts schreiben'
+        type: boolean
+        default: true
+      force:
+        description: 'Bestehende Einträge neu extrahieren'
+        type: boolean
+        default: false
+
+concurrency:
+  group: wiki-extract
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Wiki Extraction
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          LIMIT: ${{ inputs.limit }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          args=()
+          if [ -n "$LIMIT" ]; then args+=(--limit "$LIMIT"); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ "$FORCE" = "true" ]; then args+=(--force); fi
+          echo "Args: ${args[*]}"
+          npx tsx scripts/extract_wiki.ts "${args[@]}"

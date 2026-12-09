@@ -30,3 +30,10 @@ jobs:
           DEEPGRAM_API_KEY: ${{ secrets.DEEPGRAM_API_KEY }}
           RSS_FEED_URL: ${{ secrets.RSS_FEED_URL }}
         run: npx tsx scripts/ingest.ts
+
+      - name: Extract Wiki Entries
+        continue-on-error: true
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: npx tsx scripts/extract_wiki.ts
