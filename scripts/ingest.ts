@@ -421,6 +421,24 @@ async function main() {
     return cleaned.split(/\s+/).filter(Boolean).join(' ');
   }
 
+  // The same episode can appear under different GUIDs (e.g. the old ZEIT abo feed
+  // vs. the public Simplecast feed), so an episode also counts as known when its
+  // normalized title is already in the database.
+  type KnownEpisodes = { ids: Set<string>; titles: Set<string> };
+  async function loadKnownEpisodes(): Promise<KnownEpisodes> {
+    const rows = await query<{ id: string; title: string | null }>('SELECT id, title FROM episodes');
+    return {
+      ids: new Set(rows.map(r => r.id)),
+      titles: new Set(rows.map(r => cleanTitle(r.title || '')).filter(Boolean)),
+    };
+  }
+  function isKnownEpisode(item: { guid?: string; id?: string; title?: string }, known: KnownEpisodes): boolean {
+    const episodeId = item.guid || item.id || '';
+    if (episodeId && known.ids.has(episodeId)) return true;
+    const t = cleanTitle(item.title || '');
+    return !!t && known.titles.has(t);
+  }
+
   // Parse RSS Feed
   console.log(`Fetching RSS feed from: ${RSS_FEED_URL}...`);
   const parser = new Parser();
@@ -447,13 +465,9 @@ async function main() {
   if (hasDb && !force && !targetEpisodeId) {
     console.log('Querying database to filter out already indexed episodes...');
     try {
-      const existingEps = await query<{ id: string }>('SELECT id FROM episodes');
-      const existingIds = new Set(existingEps.map(e => e.id));
+      const known = await loadKnownEpisodes();
       const beforeCount = episodesToProcess.length;
-      episodesToProcess = episodesToProcess.filter(item => {
-        const episodeId = item.guid || item.id || '';
-        return !existingIds.has(episodeId);
-      });
+      episodesToProcess = episodesToProcess.filter(item => !isKnownEpisode(item, known));
       console.log(`Filtered out ${beforeCount - episodesToProcess.length} already indexed episodes. ${episodesToProcess.length} pending.`);
     } catch (err: any) {
       console.error('Failed to pre-filter indexed episodes, will check during loop:', err.message);
@@ -480,13 +494,11 @@ async function main() {
     if (hasDb) {
       console.log('Checking database for existing episodes...');
       try {
-        const existingEps = await query<{ id: string }>('SELECT id FROM episodes');
-        const existingIds = new Set(existingEps.map(e => e.id));
+        const known = await loadKnownEpisodes();
         for (const item of episodesToProcess) {
-          const episodeId = item.guid || item.id || '';
           const durationSeconds = parseDuration(item.itunes?.duration);
 
-          if (existingIds.has(episodeId) && !force) {
+          if (isKnownEpisode(item, known) && !force) {
             indexedCount++;
           } else {
             pendingCount++;
@@ -613,8 +625,12 @@ async function main() {
 
     // Check if already processed in database
     if (hasDb && !force) {
-      const existingEpisode = await query<{ id: string }>('SELECT id FROM episodes WHERE id = $1', [episodeId]);
-      if (existingEpisode.length > 0) {
+      const existingEpisode = await query<{ id: string }>(
+        'SELECT id FROM episodes WHERE id = $1 OR audio_url = $2',
+        [episodeId, audioUrl]
+      );
+      const known = await loadKnownEpisodes();
+      if (existingEpisode.length > 0 || known.titles.has(cleanTitle(title))) {
         console.log(`Episode already exists in database. Skipping. (Use --force to re-process)`);
         continue;
       }
