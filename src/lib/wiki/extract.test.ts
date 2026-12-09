@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildPrompt, parseExtraction, slugify } from './extract';
+import type { Segment } from './segments';
+
+const seg = (over: Partial<Segment> = {}): Segment => ({
+  episode_id: 'e1',
+  rubric: 'kennen',
+  land: 'CH',
+  start_time: 10,
+  announcer: 'Lenz Jacobsen',
+  text: 'Diesen Schweizer sollten Sie kennen. Doris Leuthard.',
+  lines: [
+    { speaker: 'Lenz Jacobsen', content: 'Diesen Schweizer sollten Sie kennen.' },
+    { speaker: 'Matthias Daum', content: 'Doris Leuthard.' },
+  ],
+  ...over,
+});
+
+test('slugify', () => {
+  assert.equal(slugify('Hannes Androsch'), 'hannes-androsch');
+  assert.equal(slugify('Jürg Rüegg'), 'juerg-rueegg');
+  assert.equal(slugify('  Doris  Leuthard '), 'doris-leuthard');
+});
+
+test('parseExtraction: gültig', () => {
+  const r = parseExtraction(
+    '{"title":"Doris Leuthard","role":"Ex-Bundesrätin","presenter":"Matthias Daum","summary":"A. B.","quote":"x"}',
+    seg(),
+  );
+  assert.deepEqual(r, { title: 'Doris Leuthard', role: 'Ex-Bundesrätin', presenter: 'Matthias Daum', summary: 'A. B.', quote: 'x' });
+});
+
+test('parseExtraction: kaputt oder leer -> null', () => {
+  assert.equal(parseExtraction('nicht json', seg()), null);
+  assert.equal(parseExtraction('{"title":"","summary":"A."}', seg()), null);
+  assert.equal(parseExtraction('{"title":"X","summary":"  "}', seg()), null);
+  assert.equal(parseExtraction('{"summary":"A."}', seg()), null);
+  assert.equal(parseExtraction('[1]', seg()), null);
+});
+
+test('parseExtraction: optionale Felder werden null', () => {
+  const r = parseExtraction('{"title":"X","summary":"A."}', seg());
+  assert.deepEqual(r, { title: 'X', role: null, presenter: null, summary: 'A.', quote: null });
+});
+
+test('parseExtraction: Zitat auf 25 Wörter gekürzt', () => {
+  const quote = Array.from({ length: 40 }, (_, i) => `w${i}`).join(' ');
+  const r = parseExtraction(JSON.stringify({ title: 'X', summary: 'A.', quote }), seg());
+  assert.equal(r!.quote, Array.from({ length: 25 }, (_, i) => `w${i}`).join(' ') + '…');
+});
+
+test('buildPrompt kennen', () => {
+  const p = buildPrompt(seg());
+  assert.match(p, /Schweiz/);
+  assert.match(p, /Doris Leuthard\./);
+  assert.match(p, /\[Matthias Daum\]: Doris Leuthard\./);
+  assert.match(p, /Ignoriere Werbung\./);
+  assert.match(p, /vorgestellte Person/);
+});
+
+test('buildPrompt spinnen', () => {
+  const p = buildPrompt(seg({ rubric: 'spinnen', land: 'AT' }));
+  assert.match(p, /Österreich/);
+  assert.match(p, /Anlass/);
+  assert.match(p, /Ignoriere Werbung\./);
+  assert.doesNotMatch(p, /vorgestellte Person/);
+});

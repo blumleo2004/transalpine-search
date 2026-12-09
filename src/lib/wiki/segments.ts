@@ -16,6 +16,7 @@ export interface Segment {
   start_time: number;
   announcer: string;
   text: string;
+  lines: { speaker: string; content: string }[];
 }
 
 const WINDOW_SECONDS = 300;
@@ -62,11 +63,8 @@ export function buildSegments(chunks: ChunkRow[]): Segment[] {
       h.chunk.start_time + WINDOW_SECONDS,
       next ? next.chunk.start_time : Infinity,
     );
-    const text = chunks
-      .slice(h.index)
-      .filter((c, i) => i === 0 || c.start_time < limit)
-      .map((c) => c.content)
-      .join(' ');
+    const used = chunks.slice(h.index).filter((c, i) => i === 0 || c.start_time < limit);
+    const text = used.map((c) => c.content).join(' ');
     segments.push({
       episode_id: h.chunk.episode_id,
       rubric: h.rubric,
@@ -74,6 +72,7 @@ export function buildSegments(chunks: ChunkRow[]): Segment[] {
       start_time: h.chunk.start_time,
       announcer: h.chunk.speaker,
       text,
+      lines: used.map((c) => ({ speaker: c.speaker, content: c.content })),
     });
   }
   return segments.sort((a, b) => a.start_time - b.start_time);

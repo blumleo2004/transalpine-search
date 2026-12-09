@@ -68,3 +68,14 @@ test('buildSegments: Ansager ist Sprecher des Ansage-Abschnitts', () => {
   assert.equal(segs[0].announcer, 'Speaker 2');
   assert.equal(segs[0].rubric, 'spinnen');
 });
+
+test('buildSegments: lines tragen Sprecherlabels', () => {
+  const segs = buildSegments([
+    c(0, 'Diesen Schweizer sollten Sie kennen.', 'Lenz Jacobsen'),
+    c(30, 'Er heißt Max.', 'Matthias Daum'),
+  ]);
+  assert.deepEqual(segs[0].lines, [
+    { speaker: 'Lenz Jacobsen', content: 'Diesen Schweizer sollten Sie kennen.' },
+    { speaker: 'Matthias Daum', content: 'Er heißt Max.' },
+  ]);
+});
