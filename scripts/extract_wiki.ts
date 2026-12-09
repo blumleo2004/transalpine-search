@@ -43,7 +43,12 @@ async function main() {
           response_format: { type: 'json_object' },
           messages: [{ role: 'user', content: prompt }],
         });
-        return res.choices[0]?.message?.content ?? '';
+        // Manche Anbieter (Mistral) liefern content als Array von Teilen.
+        const content: unknown = res.choices[0]?.message?.content;
+        if (Array.isArray(content)) {
+          return content.map((p: any) => (typeof p === 'string' ? p : p?.text ?? '')).join('');
+        }
+        return typeof content === 'string' ? content : '';
       } catch (e: any) {
         const retryable = e?.status === 429 || e?.status === 503;
         if (!retryable || attempt >= 5) throw e;

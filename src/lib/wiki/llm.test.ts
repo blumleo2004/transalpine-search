@@ -21,3 +21,10 @@ test('pickProvider: ohne Schlüssel null', () => {
   assert.equal(pickProvider({}), null);
   assert.equal(pickProvider({ LLM_PROVIDER: 'gemini', OPENAI_API_KEY: 'a' }), null);
 });
+
+test('pickProvider: LLM_MODEL überschreibt das Modell', () => {
+  const p = pickProvider({ MISTRAL_API_KEY: 'c', LLM_MODEL: 'mistral-large-latest' })!;
+  assert.equal(p.model, 'mistral-large-latest');
+  assert.equal(p.baseURL, 'https://api.mistral.ai/v1');
+  assert.equal(pickProvider({ MISTRAL_API_KEY: 'c', LLM_MODEL: '' })!.model, 'mistral-small-latest');
+});

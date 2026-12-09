@@ -50,19 +50,30 @@ test('parseExtraction: Zitat auf 25 Wörter gekürzt', () => {
   assert.equal(r!.quote, Array.from({ length: 25 }, (_, i) => `w${i}`).join(' ') + '…');
 });
 
+test('parseExtraction: kennen mit leerem Slug -> null, spinnen nicht', () => {
+  const j = '{"title":"李明","summary":"A."}';
+  assert.equal(parseExtraction(j, seg()), null);
+  assert.notEqual(parseExtraction(j, seg({ rubric: 'spinnen' })), null);
+});
+
 test('buildPrompt kennen', () => {
   const p = buildPrompt(seg());
-  assert.match(p, /Schweiz/);
-  assert.match(p, /Doris Leuthard\./);
+  assert.match(p, /Person aus der Schweiz vor/);
+  assert.match(p, /Transkript:\n[\s\S]*Doris Leuthard\./);
   assert.match(p, /\[Matthias Daum\]: Doris Leuthard\./);
+  assert.match(p, /Outro/);
   assert.match(p, /Ignoriere Werbung\./);
   assert.match(p, /vorgestellte Person/);
+  assert.match(p, /Rubrik „Diesen\/Diese Schweizer sollten Sie kennen“/);
 });
 
 test('buildPrompt spinnen', () => {
-  const p = buildPrompt(seg({ rubric: 'spinnen', land: 'AT' }));
-  assert.match(p, /Österreich/);
+  const p = buildPrompt(seg({ rubric: 'spinnen', land: 'AT', lines: [{ speaker: 'Lenz Jacobsen', content: 'Die ÖBB sind unpünktlich.' }] }));
+  assert.match(p, /Rubrik „Die spinnen, die Österreicher“/);
+  assert.match(p, /etwas in Österreich/);
   assert.match(p, /Anlass/);
+  assert.match(p, /Outro/);
+  assert.match(p, /\[Lenz Jacobsen\]: Die ÖBB sind unpünktlich\./);
   assert.match(p, /Ignoriere Werbung\./);
   assert.doesNotMatch(p, /vorgestellte Person/);
 });

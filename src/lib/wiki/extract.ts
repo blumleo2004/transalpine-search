@@ -8,6 +8,7 @@ export interface Extracted {
   quote: string | null;
 }
 
+const LAND_DAT = { CH: 'der Schweiz', AT: 'Österreich', DE: 'Deutschland' } as const;
 const LAND_NAME = { CH: 'die Schweiz', AT: 'Österreich', DE: 'Deutschland' } as const;
 const LAND_NAME_PL = { CH: 'Schweizer', AT: 'Österreicher', DE: 'Deutschen' } as const;
 const MAX_QUOTE_WORDS = 25;
@@ -28,12 +29,13 @@ export function slugify(name: string): string {
 
 export function buildPrompt(seg: Segment): string {
   const land = LAND_NAME[seg.land];
+  const landDat = LAND_DAT[seg.land];
   const task =
     seg.rubric === 'kennen'
-      ? `Der Abschnitt stammt aus der Rubrik „Diesen/Diese ${LAND_NAME_PL[seg.land]} sollten Sie kennen“. Ein Moderator stellt eine vorgestellte Person aus ${land} vor, die im Ausland oft unbekannt ist.
+      ? `Der Abschnitt stammt aus der Rubrik „Diesen/Diese ${LAND_NAME_PL[seg.land]} sollten Sie kennen“. Ein Moderator stellt eine vorgestellte Person aus ${landDat} vor, die im Ausland oft unbekannt ist.
 - "title": vollständiger Name der vorgestellten Person.
 - "role": ihre Rolle/Beruf in einem Satz.`
-      : `Der Abschnitt stammt aus der Rubrik „Die spinnen, die ${LAND_NAME_PL[seg.land]}“. Ein Moderator – meist aus einem anderen Land, manchmal auch aus ${land} selbst – schimpft humorvoll über etwas in ${land}. Das Land ist durch die Ansage festgelegt (${land}), unabhängig von der Herkunft des Sprechers.
+      : `Der Abschnitt stammt aus der Rubrik „Die spinnen, die ${LAND_NAME_PL[seg.land]}“. Ein Moderator – meist aus einem anderen Land, manchmal auch aus ${landDat} selbst – schimpft humorvoll über etwas in ${landDat}. Das Land ist durch die Ansage festgelegt (${land}), unabhängig von der Herkunft des Sprechers.
 - "title": das Ziel der Kritik, kurz (z. B. „die SBB“, „Vorarlberger Seilbahnbetreiber“).
 - "role": der Anlass der Kritik in einem Satz.`;
 
@@ -44,11 +46,11 @@ export function buildPrompt(seg: Segment): string {
 ${task}
 - "presenter": der Moderator, der vorstellt bzw. schimpft. Die Sprecherlabels stammen aus automatischer Spracherkennung und können falsch sein („Gast“, „Sprecher 1“). Nimm einen der drei Moderatorennamen, wenn der Text es klar nahelegt, sonst das Label.
 - "summary": 2–3 Sätze auf Deutsch in eigenen Worten.
-- "quote": ein kurzes wörtliches Zitat aus dem Text, höchstens ${MAX_QUOTE_WORDS} Wörter.
+- "quote": eine wörtliche Aussage aus dem Text (höchstens ${MAX_QUOTE_WORDS} Wörter), die die Person bzw. das Ziel inhaltlich charakterisiert. Niemals die Ansage der Rubrik selbst (z. B. „diese Schweizerin sollte man kennen“) und nie eine reine Moderationsfloskel wie „ihr spinnt“. Gibt es kein gutes Zitat, gib null zurück.
 
 Regeln:
 - Das Transkript endet nicht sauber: Ignoriere alles nach dem Abschluss der Rubrik, etwa nach dem Outro („Das war's diese Woche …“, „Was steht in der ZEIT …“) und alles, was zu einer anderen Rubrik oder einem anderen Thema gehört. Ignoriere Werbung.
-- Die Spracherkennung macht Fehler bei Namen („Gaßser“ = Gasser, „Mattes Daum“ = Matthias Daum). Korrigiere offensichtliche Falschschreibungen bekannter Namen, erfinde aber nie einen Namen.
+- Das Transkript ist Spracherkennung mit phonetischen Falschschreibungen („Gaßser“ = Gasser, „Mattes Daum“ = Matthias Daum, „Muchinga Kambodci“ = Mujinga Kambundji, „Karl Merkert“ = Karl Merkatz). Passt die beschriebene Person oder Rolle eindeutig zu einer bekannten Persönlichkeit, verwende deren korrekte, tatsächliche Schreibweise, ebenso für Titel von Werken (z. B. „Ein echter Wiener geht nicht unter“, Rolle Mundl). Bist du unsicher, behalte die Schreibweise aus dem Transkript. Erfinde nie eine Person oder einen Namen.
 - Gibt es keine klar erkennbare Person bzw. kein klares Ziel, gib "title": "" zurück.
 - Antworte ausschließlich mit einem JSON-Objekt mit genau den Feldern title, role, presenter, summary, quote.
 
@@ -65,7 +67,7 @@ function clipQuote(q: string): string {
   return words.length > MAX_QUOTE_WORDS ? words.slice(0, MAX_QUOTE_WORDS).join(' ') + '…' : q;
 }
 
-export function parseExtraction(json: string, _seg: Segment): Extracted | null {
+export function parseExtraction(json: string, seg: Segment): Extracted | null {
   let o: any;
   try {
     o = JSON.parse(json);
@@ -76,6 +78,8 @@ export function parseExtraction(json: string, _seg: Segment): Extracted | null {
   const title = str(o.title);
   const summary = str(o.summary);
   if (!title || !summary) return null;
+  // Ohne lateinische Buchstaben/Ziffern wäre der Slug leer (PK '').
+  if (seg.rubric === 'kennen' && !slugify(title)) return null;
   const quote = str(o.quote);
   return {
     title,

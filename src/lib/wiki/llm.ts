@@ -19,14 +19,14 @@ const CONFIG: Record<ProviderName, { keyEnv: string; model: string; baseURL?: st
 
 const ORDER: ProviderName[] = ['openai', 'gemini', 'mistral'];
 
-/** Wählt den LLM-Anbieter anhand der Umgebung; LLM_PROVIDER überschreibt die Reihenfolge. */
+/** Wählt den LLM-Anbieter anhand der Umgebung; LLM_PROVIDER überschreibt die Reihenfolge, LLM_MODEL das Modell. */
 export function pickProvider(env: Record<string, string | undefined>): Provider | null {
   const forced = env.LLM_PROVIDER?.toLowerCase();
   const candidates = forced && (ORDER as string[]).includes(forced) ? [forced as ProviderName] : ORDER;
   for (const name of candidates) {
     const c = CONFIG[name];
     const apiKey = env[c.keyEnv];
-    if (apiKey) return { name, apiKey, model: c.model, baseURL: c.baseURL };
+    if (apiKey) return { name, apiKey, model: env.LLM_MODEL || c.model, baseURL: c.baseURL };
   }
   return null;
 }
